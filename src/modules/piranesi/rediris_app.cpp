@@ -245,6 +245,8 @@ static void flickerNow(void) {
     M5.Display.display(0, 0, tftWidth, tftHeight);
 }
 
+static bool g_glyphInvert = false; // toggled by power double-click
+
 static void drawFullGlyph(bool flip) {
     // First entry: deep-clean the panel with several REAL flickers (each a mode
     // change) to clear physical image retention in the pillar columns. Subsequent
@@ -257,11 +259,12 @@ static void drawFullGlyph(bool flip) {
             flickerNow();
         }
     }
-    tft.fillScreen(bruceConfig.priColor);
-    drawHouseGlyph(
-        tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), bruceConfig.bgColor,
-        bruceConfig.priColor, flip
-    );
+    // Default: white House on black. Inverted: black House on white. The invert
+    // itself is a full-flicker refresh, so it doubles as a manual de-ghost.
+    uint16_t bg = g_glyphInvert ? bruceConfig.bgColor : bruceConfig.priColor;
+    uint16_t fg = g_glyphInvert ? bruceConfig.priColor : bruceConfig.bgColor;
+    tft.fillScreen(bg);
+    drawHouseGlyph(tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), fg, bg, flip);
     flickerNow();
 }
 
@@ -336,10 +339,17 @@ static bool maybeAlert(bool flip) {
 // time-sensitive alert from Piranesi.
 void redirisApp(void) {
     loadConfig();
+    PwrDoublePress = false; // drop any stale double-click
     bool flip = safeCharging();
     drawFullGlyph(flip);
     uint32_t tick = 0;
     for (uint32_t i = 0; i < IDLE_MAX_TICKS; i++) {
+        // Power-button double click: invert the glyph (also a full-flicker refresh).
+        if (PwrDoublePress) {
+            PwrDoublePress = false;
+            g_glyphInvert = !g_glyphInvert;
+            drawFullGlyph(flip);
+        }
         bool c = safeCharging();
         if (c != flip) {
             flip = c;
@@ -349,6 +359,7 @@ void redirisApp(void) {
             mainMenuLoop();
             check(SelPress);
             check(EscPress); // drain residual presses from the menu
+            PwrDoublePress = false;
             flip = safeCharging();
             drawFullGlyph(flip);
         }
