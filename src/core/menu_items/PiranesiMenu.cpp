@@ -10,10 +10,14 @@ void PiranesiMenu::drawIcon(float scale) {
     // base line. SVG content spans x19..67 / y28..72, centered at (43,50), with
     // stroke-width 5.5 and round caps/joins. Rendered faithful to those
     // proportions, scaled + centered; B&W on e-ink.
-    const float cx = 43.0f, cy = 50.0f, span = 48.0f;
-    float s = (iconAreaH * 0.52f * scale) / span; // glyph ~half the icon, per photo
-    int lw = (int)(5.5f * s);                      // true SVG stroke proportion
-    if (lw < 3) lw = 3;
+    const float cx = 43.0f, cy = 50.0f;
+    // Scale off the SVG *viewBox* (86x112), not the glyph bbox (48x44): the SVG's
+    // stroke-width 5.5 is relative to the full frame. Fitting only the glyph bbox
+    // inflated the stroke. Fit viewBox height to the icon, then thin for the
+    // low-res e-ink panel (0.75x of the vector weight) so it doesn't read heavy.
+    float s = (iconAreaH * 0.95f * scale) / 112.0f;
+    int lw = (int)(5.5f * 0.75f * s);
+    if (lw < 2) lw = 2;
     const uint16_t fg = bruceConfig.priColor, bg = bruceConfig.bgColor;
     auto X = [&](float px) { return (int)(iconCenterX + (px - cx) * s); };
     auto Y = [&](float py) { return (int)(iconCenterY + (py - cy) * s); };
