@@ -68,9 +68,17 @@
 **NASA P10 rails:** bounded loops (≤8 info entries, ≤N commands), no dynamic alloc inside loops, functions ≤60 lines, every HTTP/WiFi return value checked, timeouts bounded, assertions on preconditions. Run `p10-scan.py` on all new files.
 
 ### Phase E — Flash + verify (GATED: device on USB)
-1. `pio run -e m5stack-coreink -t upload --upload-port <port>` (or `esptool write_flash` of the built `firmware.bin`).
-2. On-device smoke test: boot → menu → Piranesi app → confirm `/info` renders, `/status` renders, one `/control` action round-trips and shows the reply. (Serial verification may be physical-actuation-gated per the known CoreInk RTS/EN power-latch behavior.)
-3. Only claim success against observed device behavior, not a clean build.
+
+**WiFi-credential preservation is mandatory** (Sat directive 2026-07-11). Creds live in two places, both captured from the last-known-working dump:
+- Bruce config `/bruce.conf` → LittleFS = `spiffs` partition `0x3D0000` (len `0x30000`) → `nvs_/spiffs_*.bin` in the backup dir.
+- ESP-IDF cached station → `nvs` partition `0x9000` (len `0x6000`).
+
+1. **Verify partition table unchanged.** Confirm the proposed release still uses `custom_4Mb_full.csv` with identical offsets (`nvs 0x9000/0x6000`, `app0 0x10000/0x3C0000`, `spiffs 0x3D0000/0x30000`). If offsets shifted, LittleFS won't mount and `main.cpp:179` auto-formats → creds lost. Same table ⇒ safe.
+2. **Flash app-only — never erase-flash, never `uploadfs`.** `pio run -e m5stack-coreink -t upload --upload-port <port>` writes only bootloader/partitions/boot_app0/app (`0x1000`/`0x8000`/`0xe000`/`0x10000`); it leaves `0x9000` (nvs) and `0x3D0000` (spiffs) untouched, so both cred stores survive automatically.
+3. **Guaranteed re-injection (belt-and-suspenders / required if any full erase happened).** After flashing, if creds are not present, or if a full erase was unavoidable, write them back:
+   `esptool --port <port> --baud 115200 write-flash 0x9000 <backup>/nvs_0x9000_0x6000.bin 0x3D0000 <backup>/spiffs_0x3D0000_0x30000.bin`
+4. **On-device smoke test:** boot → confirm the device **rejoins WiFi** (this proves creds survived) → menu → Piranesi app → `/info` renders, `/status` renders, one `/control` action round-trips and shows the reply. (Serial verification may be physical-actuation-gated per the known CoreInk RTS/EN power-latch behavior.)
+5. Only claim success against observed device behavior — specifically a confirmed WiFi reconnect — not a clean build.
 
 ## Risks
 
