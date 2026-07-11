@@ -202,6 +202,8 @@ void redirisApp(void) {
             {"Set Host/IP",      []() { setHostMenu(); }   },
             {"Back",             [&done]() { done = true; }},
         };
-        loopOptions(options);
+        // loopOptions returns -1 when Esc / long-press back is pressed;
+        // exit the app to the home carousel instead of re-showing the menu.
+        if (loopOptions(options) < 0) done = true;
     }
 }

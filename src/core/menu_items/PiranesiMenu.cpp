@@ -11,8 +11,9 @@ void PiranesiMenu::drawIcon(float scale) {
     // Mapped into the icon area, scaled + centered; B&W-friendly on e-ink.
     const float cx = 43.0f, cy = 50.0f, span = 48.0f;
     float s = (iconAreaH * 0.62f * scale) / span;
-    int lw = (int)(5.5f * s);
+    int lw = (int)(2.4f * s); // thinner stroke than the SVG's bold 5.5
     if (lw < 2) lw = 2;
+    if (lw > 5) lw = 5;
     const uint16_t fg = bruceConfig.priColor, bg = bruceConfig.bgColor;
     auto X = [&](float px) { return (int)(iconCenterX + (px - cx) * s); };
     auto Y = [&](float py) { return (int)(iconCenterY + (py - cy) * s); };
