@@ -1,4 +1,5 @@
 #include "house_glyph.h"
+#if defined(PIRANESI_APP) // personal app — excluded from default/public builds
 
 #include "core/display.h"
 #include <globals.h>
@@ -32,3 +33,5 @@ void drawHouseGlyph(int cx, int cy, int glyphW, int lw, uint16_t fg, uint16_t bg
     int r = lw / 2;
     for (int i = 0; i < 11; i++) tft.fillCircle(MX(kCap[i][0]), MY(kCap[i][1]), r, fg);
 }
+
+#endif // PIRANESI_APP

@@ -4,6 +4,7 @@
 // terminate on user input; each carries an explicit hard iteration ceiling as a
 // runaway guard, satisfying "fixed upper bound on loops" in spirit for a UI.
 #include "rediris_app.h"
+#if defined(PIRANESI_APP) // personal app — excluded from default/public builds
 
 #include "core/display.h"
 #include "core/mykeyboard.h"
@@ -354,3 +355,5 @@ void redirisApp(void) {
         delay(100);
     }
 }
+
+#endif // PIRANESI_APP

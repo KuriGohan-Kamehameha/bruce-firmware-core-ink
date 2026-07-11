@@ -1,4 +1,5 @@
 #include "PiranesiMenu.h"
+#if defined(PIRANESI_APP) // personal app — excluded from default/public builds
 
 #include "modules/piranesi/house_glyph.h"
 #include "modules/piranesi/rediris_app.h"
@@ -12,3 +13,5 @@ void PiranesiMenu::drawIcon(float scale) {
     if (lw < 3) lw = 3;
     drawHouseGlyph(iconCenterX, iconCenterY, glyphW, lw, bruceConfig.priColor, bruceConfig.bgColor, false);
 }
+
+#endif // PIRANESI_APP
