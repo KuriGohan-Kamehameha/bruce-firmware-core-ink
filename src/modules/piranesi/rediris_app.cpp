@@ -12,6 +12,7 @@
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <LittleFS.h>
+#include <WiFi.h>
 #include <globals.h>
 
 #ifndef REDIRIS_HOST
@@ -61,10 +62,22 @@ static bool saveConfig(void) {
 
 static String baseUrl(void) { return "http://" + g_host + ":" + String(g_port); }
 
+// ---- WiFi readiness. Trust the radio, not the (often stale) global flag.
+// If already associated, just sync the flag; otherwise offer the connect menu.
+static bool ensureWifi(void) {
+    if (WiFi.isConnected()) {
+        wifiConnected = true; // radio is up; correct a stale flag
+        return true;
+    }
+    wifiConnectMenu();
+    wifiConnected = WiFi.isConnected();
+    return wifiConnected;
+}
+
 // ---- HTTP GET (plain text). true on 2xx; body always set. ----------------
 static bool httpGetText(const String &path, String &body) {
     if (path.length() == 0) return false;
-    if (!wifiConnected) {
+    if (!ensureWifi()) {
         body = "no wifi";
         return false;
     }
@@ -178,13 +191,8 @@ static void setHostMenu(void) {
 // ---- entry ---------------------------------------------------------------
 void redirisApp(void) {
     loadConfig();
-    if (!wifiConnected) {
-        wifiConnectMenu();
-        if (!wifiConnected) {
-            displayError("WiFi needed", true);
-            return;
-        }
-    }
+    // The menu always opens; each network action ensures WiFi lazily (see
+    // ensureWifi) so a stale wifiConnected flag can never block the whole app.
     bool done = false;
     for (uint8_t guard = 0; guard < 250 && !done && !returnToMenu; guard++) {
         std::vector<Option> options = {
