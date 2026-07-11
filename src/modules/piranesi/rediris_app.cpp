@@ -218,13 +218,14 @@ static void einkFullCommit(void) {
     tft.flushEinkIfDirty(0, true);
 }
 
-// Bulletproof e-ink de-ghost: cycle the whole panel black then white (the
-// standard clear waveform) so no prior content bleeds through as aberrations.
+// Deep e-ink de-ghost: a single quality refresh does not reset the high-contrast
+// pillar columns, so cycle EVERY pixel through black<->white several times (each
+// a forced full-quality refresh) before drawing. Ends on white.
 static void deghost(void) {
-    tft.fillScreen(bruceConfig.priColor);
-    einkFullCommit();
-    tft.fillScreen(bruceConfig.bgColor);
-    einkFullCommit();
+    for (int i = 0; i < 4; i++) {
+        tft.fillScreen((i & 1) ? bruceConfig.bgColor : bruceConfig.priColor);
+        einkFullCommit();
+    }
 }
 
 static int glyphSize(void) {
@@ -244,10 +245,11 @@ static void drawGlyphFrame(bool flip, uint16_t fg, uint16_t bg) {
 }
 
 static void drawFullGlyph(bool flip) {
-    // Full-screen glyph is INVERTED — white House on a black field. A mostly-black
-    // full refresh reads clean where the white field showed aberrations.
+    // Inverted white House on black. Deep-clear first, then a second refresh of the
+    // final frame so the (unchanged) pillar columns get cycled once more.
     deghost();
     drawGlyphFrame(flip, bruceConfig.bgColor, bruceConfig.priColor);
+    einkFullCommit();
 }
 
 // Device hangs port-up while plugged in -> draw the glyph inverted so it reads
