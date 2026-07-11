@@ -235,22 +235,34 @@ static void drawGlyphFrame(bool flip, uint16_t fg, uint16_t bg) {
     einkFullCommit();
 }
 
+// One genuine full-flicker refresh of the current framebuffer. The GDEW0154 panel
+// only reloads its flicker LUT (clean invert-several-times update) on a transition
+// INTO epd_quality, so we bounce fast->quality to force a real flicker each call.
+static void flickerNow(void) {
+    M5.Display.setEpdMode(m5gfx::epd_mode_t::epd_fast);
+    M5.Display.display(0, 0, 1, 1);
+    M5.Display.setEpdMode(m5gfx::epd_mode_t::epd_quality);
+    M5.Display.display(0, 0, tftWidth, tftHeight);
+}
+
 static void drawFullGlyph(bool flip) {
-    // White House on a black field, drawn to the shared framebuffer.
+    // First entry: deep-clean the panel with several REAL flickers (each a mode
+    // change) to clear physical image retention in the pillar columns. Subsequent
+    // redraws use a single flicker so it doesn't strobe constantly.
+    static bool deepCleaned = false;
+    if (!deepCleaned) {
+        deepCleaned = true;
+        for (int i = 0; i < 6; i++) {
+            M5.Display.fillScreen((i & 1) ? bruceConfig.bgColor : bruceConfig.priColor);
+            flickerNow();
+        }
+    }
     tft.fillScreen(bruceConfig.priColor);
     drawHouseGlyph(
         tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), bruceConfig.bgColor,
         bruceConfig.priColor, flip
     );
-    // The GDEW0154 panel only runs its clean FLICKER refresh on a transition INTO
-    // epd_quality (it reloads the flicker LUT only when the mode CHANGES). A plain
-    // quality refresh when already in quality does NOT flicker and leaves the
-    // pillar-column ghost. Bounce through a tiny fast refresh so the quality pass
-    // below is a genuine mode change -> one clean flicker, no repeated flashing.
-    M5.Display.setEpdMode(m5gfx::epd_mode_t::epd_fast);
-    M5.Display.display(0, 0, 1, 1);
-    M5.Display.setEpdMode(m5gfx::epd_mode_t::epd_quality);
-    M5.Display.display(0, 0, tftWidth, tftHeight);
+    flickerNow();
 }
 
 // Device hangs port-up while plugged in -> draw the glyph inverted so it reads
