@@ -8,7 +8,7 @@
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/wifi/wifi_common.h"
-#include "house_bitmap.h"
+#include "house_glyph.h"
 #include "modules/others/audio.h"
 #include "rediris_commands.h"
 #include <ArduinoJson.h>
@@ -212,28 +212,41 @@ static void mainMenuLoop(void) {
 }
 
 // ---- full-screen House glyph (home view + ambient alert surface) ---------
-// Aggressive e-ink commit: force a FULL refresh (not partial) and flush now,
-// clearing the ghosting that made the vector-drawn glyph render dirty.
+// Force a FULL refresh (not partial) and flush now.
 static void einkFullCommit(void) {
     einkRequestFullRefresh();
     tft.flushEinkIfDirty(0, true);
 }
 
-// Draw the glyph as a crisp 1-bpp image (no anti-aliasing to snap weirdly on
-// binary e-ink). flip=true uses the pre-rotated bitmap for the port-up view.
+// Bulletproof e-ink de-ghost: cycle the whole panel black then white (the
+// standard clear waveform) so no prior content bleeds through as aberrations.
+static void deghost(void) {
+    tft.fillScreen(bruceConfig.priColor);
+    einkFullCommit();
+    tft.fillScreen(bruceConfig.bgColor);
+    einkFullCommit();
+}
+
+static int glyphSize(void) {
+    int dim = (tftWidth < tftHeight) ? tftWidth : tftHeight;
+    return (int)(dim * 0.64f);
+}
+static int glyphStroke(void) {
+    int dim = (tftWidth < tftHeight) ? tftWidth : tftHeight;
+    return (int)(dim * 0.040f) + 1;
+}
+
+// Vector glyph (crisper on this panel than the baked bitmap), forced full refresh.
 static void drawGlyphFrame(bool flip, uint16_t fg, uint16_t bg) {
     tft.fillScreen(bg);
-    tft.drawXBitmap(
-        (tftWidth - HOUSE_BMP_W) / 2, (tftHeight - HOUSE_BMP_H) / 2,
-        flip ? HOUSE_BMP_FLIP : HOUSE_BMP, HOUSE_BMP_W, HOUSE_BMP_H, fg
-    );
+    drawHouseGlyph(tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), fg, bg, flip);
     einkFullCommit();
 }
 
 static void drawFullGlyph(bool flip) {
-    // white clear pass + glyph pass = two full refreshes -> fully de-ghosted.
-    tft.fillScreen(bruceConfig.bgColor);
-    einkFullCommit();
+    // Panel defaults to epd_quality; the black->white de-ghost + full glyph pass
+    // gives a clean full refresh (no partial-update aberrations).
+    deghost();
     drawGlyphFrame(flip, bruceConfig.priColor, bruceConfig.bgColor);
 }
 
