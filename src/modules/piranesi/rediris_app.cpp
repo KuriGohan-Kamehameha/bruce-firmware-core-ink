@@ -8,6 +8,8 @@
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/wifi/wifi_common.h"
+#include "house_glyph.h"
+#include "modules/others/audio.h"
 #include "rediris_commands.h"
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
@@ -26,7 +28,11 @@ static const char *REDIRIS_CFG_PATH = "/rediris.json";
 static const uint16_t REDIRIS_TIMEOUT_MS = 6000;
 static const size_t REDIRIS_MAX_INFO = 8;    // Red Iris home-grid cap
 static const size_t REDIRIS_MAX_STATUS_LINES = 12;
-static const uint32_t KEYWAIT_MAX_TICKS = 600000UL; // 10ms each => ~100 min guard
+static const uint32_t KEYWAIT_MAX_TICKS = 600000UL;  // 10ms each => ~100 min guard
+static const uint32_t ALERT_POLL_TICKS = 300;        // poll /alert ~every 30s (100ms/tick)
+static const uint32_t IDLE_MAX_TICKS = 0xFFFFFF00UL; // idle-loop runaway guard
+static const int QUIET_START_HOUR = 10;              // no attention before 10:00
+static const int QUIET_END_HOUR = 21;                // ... nor at/after 21:00
 
 static String g_host = REDIRIS_HOST;
 static uint16_t g_port = REDIRIS_PORT;
@@ -188,11 +194,8 @@ static void setHostMenu(void) {
     else displayError("Save failed", true);
 }
 
-// ---- entry ---------------------------------------------------------------
-void redirisApp(void) {
-    loadConfig();
-    // The menu always opens; each network action ensures WiFi lazily (see
-    // ensureWifi) so a stale wifiConnected flag can never block the whole app.
+// ---- main menu (opened from the glyph via Select) ------------------------
+static void mainMenuLoop(void) {
     bool done = false;
     for (uint8_t guard = 0; guard < 250 && !done && !returnToMenu; guard++) {
         std::vector<Option> options = {
@@ -202,8 +205,124 @@ void redirisApp(void) {
             {"Set Host/IP",      []() { setHostMenu(); }   },
             {"Back",             [&done]() { done = true; }},
         };
-        // loopOptions returns -1 when Esc / long-press back is pressed;
-        // exit the app to the home carousel instead of re-showing the menu.
+        // loopOptions returns -1 on Esc/long-press back -> return to the glyph.
         if (loopOptions(options) < 0) done = true;
+    }
+}
+
+// ---- full-screen House glyph (home view + ambient alert surface) ---------
+static int glyphSize(void) {
+    int dim = (tftWidth < tftHeight) ? tftWidth : tftHeight;
+    return (int)(dim * 0.64f);
+}
+static int glyphStroke(void) {
+    int dim = (tftWidth < tftHeight) ? tftWidth : tftHeight;
+    return (int)(dim * 0.040f) + 1;
+}
+
+static void drawFullGlyph(bool flip) {
+    tft.fillScreen(bruceConfig.bgColor);
+    drawHouseGlyph(
+        tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), bruceConfig.priColor,
+        bruceConfig.bgColor, flip
+    );
+    einkRequestFullRefresh();
+    einkFlushIfDirty(0);
+}
+
+// Device hangs port-up while charging -> draw the glyph inverted so it reads
+// upright. isCharging() is a weak symbol; false on boards without it.
+static bool safeCharging(void) { return isCharging(); }
+
+// Quiet hours: attention is allowed only in [10:00, 21:00) with a valid clock.
+static bool attentionAllowed(void) {
+#if defined(HAS_RTC)
+    struct tm t = _rtc.getTimeStruct();
+#else
+    struct tm t = rtc.getTimeStruct();
+#endif
+    if (t.tm_year + 1900 < 2024) return false; // clock not set -> stay quiet
+    return (t.tm_hour >= QUIET_START_HOUR && t.tm_hour < QUIET_END_HOUR);
+}
+
+// Poll Red Iris /alert. Non-empty / non-"none" body = an active alert message.
+// Never opens the connect menu (idle poll must stay silent when WiFi is down).
+static bool pollAlert(String &msg) {
+    if (!WiFi.isConnected()) return false;
+    String body;
+    if (!httpGetText("/alert", body)) return false;
+    body.trim();
+    if (body.length() == 0 || body == "0" || body.equalsIgnoreCase("none") ||
+        body.equalsIgnoreCase("ok") || body.equalsIgnoreCase("false"))
+        return false;
+    msg = body;
+    return true;
+}
+
+static void doAttention(const String &msg, bool flip) {
+    // e-ink flash: alternate inverted / normal a few times, with beeps.
+    for (int k = 0; k < 3; k++) {
+        bool inv = (k % 2 == 0);
+        uint16_t bg = inv ? bruceConfig.priColor : bruceConfig.bgColor;
+        uint16_t fg = inv ? bruceConfig.bgColor : bruceConfig.priColor;
+        tft.fillScreen(bg);
+        drawHouseGlyph(tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), fg, bg, flip);
+        einkRequestFullRefresh();
+        einkFlushIfDirty(0);
+#if defined(BUZZ_PIN)
+        _tone(2200, 160);
+#endif
+    }
+    drawMainBorderWithTitle("Piranesi Alert");
+    padprintln("");
+    padprintln(msg);
+    displayRedStripe("Select to ack");
+    waitExitKey();
+}
+
+static String g_lastAlerted = "";
+static bool maybeAlert(bool flip) {
+    String msg;
+    if (!pollAlert(msg)) {
+        g_lastAlerted = "";
+        return false;
+    }
+    if (!attentionAllowed()) return false;    // quiet hours / unknown clock
+    if (msg == g_lastAlerted) return false;   // already alerted for this one
+    g_lastAlerted = msg;
+    doAttention(msg, flip);
+    return true;
+}
+
+// ---- entry: launch to the full-screen glyph ------------------------------
+// The glyph is the home view and an ambient alert surface: Select opens the
+// menu, long-press back exits to the Bruce home carousel. When charging (hung
+// port-up) it draws inverted so it reads upright. While idle it polls Red Iris
+// /alert and, only between 10:00 and 21:00, flashes + beeps for a serious /
+// time-sensitive alert from Piranesi.
+void redirisApp(void) {
+    loadConfig();
+    bool flip = safeCharging();
+    drawFullGlyph(flip);
+    uint32_t tick = 0;
+    for (uint32_t i = 0; i < IDLE_MAX_TICKS; i++) {
+        bool c = safeCharging();
+        if (c != flip) {
+            flip = c;
+            drawFullGlyph(flip);
+        }
+        if (check(SelPress)) {
+            mainMenuLoop();
+            check(SelPress);
+            check(EscPress); // drain residual presses from the menu
+            flip = safeCharging();
+            drawFullGlyph(flip);
+        }
+        if (check(EscPress) || returnToMenu) return;
+        if (tick % ALERT_POLL_TICKS == 0) {
+            if (maybeAlert(flip)) drawFullGlyph(flip); // restore glyph after an alert
+        }
+        tick++;
+        delay(100);
     }
 }
