@@ -14,6 +14,7 @@
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include <LittleFS.h>
+#include <M5Unified.h>
 #include <WiFi.h>
 #include <globals.h>
 #include <interface.h>
@@ -218,16 +219,6 @@ static void einkFullCommit(void) {
     tft.flushEinkIfDirty(0, true);
 }
 
-// Deep e-ink de-ghost: a single quality refresh does not reset the high-contrast
-// pillar columns, so cycle EVERY pixel through black<->white several times (each
-// a forced full-quality refresh) before drawing. Ends on white.
-static void deghost(void) {
-    for (int i = 0; i < 4; i++) {
-        tft.fillScreen((i & 1) ? bruceConfig.bgColor : bruceConfig.priColor);
-        einkFullCommit();
-    }
-}
-
 static int glyphSize(void) {
     int dim = (tftWidth < tftHeight) ? tftWidth : tftHeight;
     return (int)(dim * 0.64f);
@@ -245,11 +236,21 @@ static void drawGlyphFrame(bool flip, uint16_t fg, uint16_t bg) {
 }
 
 static void drawFullGlyph(bool flip) {
-    // Inverted white House on black. Deep-clear first, then a second refresh of the
-    // final frame so the (unchanged) pillar columns get cycled once more.
-    deghost();
-    drawGlyphFrame(flip, bruceConfig.bgColor, bruceConfig.priColor);
-    einkFullCommit();
+    // White House on a black field, drawn to the shared framebuffer.
+    tft.fillScreen(bruceConfig.priColor);
+    drawHouseGlyph(
+        tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), bruceConfig.bgColor,
+        bruceConfig.priColor, flip
+    );
+    // The GDEW0154 panel only runs its clean FLICKER refresh on a transition INTO
+    // epd_quality (it reloads the flicker LUT only when the mode CHANGES). A plain
+    // quality refresh when already in quality does NOT flicker and leaves the
+    // pillar-column ghost. Bounce through a tiny fast refresh so the quality pass
+    // below is a genuine mode change -> one clean flicker, no repeated flashing.
+    M5.Display.setEpdMode(m5gfx::epd_mode_t::epd_fast);
+    M5.Display.display(0, 0, 1, 1);
+    M5.Display.setEpdMode(m5gfx::epd_mode_t::epd_quality);
+    M5.Display.display(0, 0, tftWidth, tftHeight);
 }
 
 // Device hangs port-up while plugged in -> draw the glyph inverted so it reads
