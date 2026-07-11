@@ -7,13 +7,13 @@ void PiranesiMenu::optionsMenu(void) { redirisApp(); }
 void PiranesiMenu::drawIcon(float scale) {
     clearIconArea();
     // House of Piranesi glyph (House_of_Piranesi.svg): roof peak, three pillars,
-    // base line. SVG content spans x19..67 / y28..72, centered at (43,50).
-    // Mapped into the icon area, scaled + centered; B&W-friendly on e-ink.
+    // base line. SVG content spans x19..67 / y28..72, centered at (43,50), with
+    // stroke-width 5.5 and round caps/joins. Rendered faithful to those
+    // proportions, scaled + centered; B&W on e-ink.
     const float cx = 43.0f, cy = 50.0f, span = 48.0f;
-    float s = (iconAreaH * 0.62f * scale) / span;
-    int lw = (int)(2.4f * s); // thinner stroke than the SVG's bold 5.5
-    if (lw < 2) lw = 2;
-    if (lw > 5) lw = 5;
+    float s = (iconAreaH * 0.52f * scale) / span; // glyph ~half the icon, per photo
+    int lw = (int)(5.5f * s);                      // true SVG stroke proportion
+    if (lw < 3) lw = 3;
     const uint16_t fg = bruceConfig.priColor, bg = bruceConfig.bgColor;
     auto X = [&](float px) { return (int)(iconCenterX + (px - cx) * s); };
     auto Y = [&](float py) { return (int)(iconCenterY + (py - cy) * s); };
@@ -23,4 +23,9 @@ void PiranesiMenu::drawIcon(float scale) {
     tft.drawWideLine(X(43), Y(45), X(43), Y(69), lw, fg, bg); // pillar 2
     tft.drawWideLine(X(56), Y(45), X(56), Y(69), lw, fg, bg); // pillar 3
     tft.drawWideLine(X(19), Y(72), X(67), Y(72), lw, fg, bg); // base
+    // round caps + joins (stroke-linecap/linejoin: round)
+    const int caps[][2] = {{23, 39}, {43, 28}, {63, 39}, {30, 45}, {30, 69}, {43, 45},
+                           {43, 69}, {56, 45}, {56, 69}, {19, 72}, {67, 72}};
+    int r = lw / 2;
+    for (int i = 0; i < 11; i++) tft.fillCircle(X(caps[i][0]), Y(caps[i][1]), r, fg);
 }
