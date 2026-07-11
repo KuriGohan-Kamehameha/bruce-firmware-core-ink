@@ -244,10 +244,10 @@ static void drawGlyphFrame(bool flip, uint16_t fg, uint16_t bg) {
 }
 
 static void drawFullGlyph(bool flip) {
-    // Panel defaults to epd_quality; the black->white de-ghost + full glyph pass
-    // gives a clean full refresh (no partial-update aberrations).
+    // Full-screen glyph is INVERTED — white House on a black field. A mostly-black
+    // full refresh reads clean where the white field showed aberrations.
     deghost();
-    drawGlyphFrame(flip, bruceConfig.priColor, bruceConfig.bgColor);
+    drawGlyphFrame(flip, bruceConfig.bgColor, bruceConfig.priColor);
 }
 
 // Device hangs port-up while plugged in -> draw the glyph inverted so it reads
