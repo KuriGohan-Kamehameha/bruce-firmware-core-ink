@@ -8,7 +8,7 @@
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/wifi/wifi_common.h"
-#include "house_glyph.h"
+#include "house_bitmap.h"
 #include "modules/others/audio.h"
 #include "rediris_commands.h"
 #include <ArduinoJson.h>
@@ -16,6 +16,7 @@
 #include <LittleFS.h>
 #include <WiFi.h>
 #include <globals.h>
+#include <interface.h>
 
 #ifndef REDIRIS_HOST
 #define REDIRIS_HOST "kulfi"
@@ -211,28 +212,35 @@ static void mainMenuLoop(void) {
 }
 
 // ---- full-screen House glyph (home view + ambient alert surface) ---------
-static int glyphSize(void) {
-    int dim = (tftWidth < tftHeight) ? tftWidth : tftHeight;
-    return (int)(dim * 0.64f);
+// Aggressive e-ink commit: force a FULL refresh (not partial) and flush now,
+// clearing the ghosting that made the vector-drawn glyph render dirty.
+static void einkFullCommit(void) {
+    einkRequestFullRefresh();
+    tft.flushEinkIfDirty(0, true);
 }
-static int glyphStroke(void) {
-    int dim = (tftWidth < tftHeight) ? tftWidth : tftHeight;
-    return (int)(dim * 0.040f) + 1;
+
+// Draw the glyph as a crisp 1-bpp image (no anti-aliasing to snap weirdly on
+// binary e-ink). flip=true uses the pre-rotated bitmap for the port-up view.
+static void drawGlyphFrame(bool flip, uint16_t fg, uint16_t bg) {
+    tft.fillScreen(bg);
+    tft.drawXBitmap(
+        (tftWidth - HOUSE_BMP_W) / 2, (tftHeight - HOUSE_BMP_H) / 2,
+        flip ? HOUSE_BMP_FLIP : HOUSE_BMP, HOUSE_BMP_W, HOUSE_BMP_H, fg
+    );
+    einkFullCommit();
 }
 
 static void drawFullGlyph(bool flip) {
+    // white clear pass + glyph pass = two full refreshes -> fully de-ghosted.
     tft.fillScreen(bruceConfig.bgColor);
-    drawHouseGlyph(
-        tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), bruceConfig.priColor,
-        bruceConfig.bgColor, flip
-    );
-    einkRequestFullRefresh();
-    einkFlushIfDirty(0);
+    einkFullCommit();
+    drawGlyphFrame(flip, bruceConfig.priColor, bruceConfig.bgColor);
 }
 
-// Device hangs port-up while charging -> draw the glyph inverted so it reads
-// upright. isCharging() is a weak symbol; false on boards without it.
-static bool safeCharging(void) { return isCharging(); }
+// Device hangs port-up while plugged in -> draw the glyph inverted so it reads
+// upright. Uses "external power present" (stays true when the battery is full),
+// not isCharging(). Weak symbol; false on boards without power sensing.
+static bool safeCharging(void) { return isPluggedIn(); }
 
 // Quiet hours: attention is allowed only in [10:00, 21:00) with a valid clock.
 static bool attentionAllowed(void) {
@@ -263,12 +271,10 @@ static void doAttention(const String &msg, bool flip) {
     // e-ink flash: alternate inverted / normal a few times, with beeps.
     for (int k = 0; k < 3; k++) {
         bool inv = (k % 2 == 0);
-        uint16_t bg = inv ? bruceConfig.priColor : bruceConfig.bgColor;
-        uint16_t fg = inv ? bruceConfig.bgColor : bruceConfig.priColor;
-        tft.fillScreen(bg);
-        drawHouseGlyph(tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), fg, bg, flip);
-        einkRequestFullRefresh();
-        einkFlushIfDirty(0);
+        drawGlyphFrame(
+            flip, inv ? bruceConfig.bgColor : bruceConfig.priColor,
+            inv ? bruceConfig.priColor : bruceConfig.bgColor
+        );
 #if defined(BUZZ_PIN)
         _tone(2200, 160);
 #endif
