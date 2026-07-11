@@ -235,37 +235,20 @@ static void drawGlyphFrame(bool flip, uint16_t fg, uint16_t bg) {
     einkFullCommit();
 }
 
-// One genuine full-flicker refresh of the current framebuffer. The GDEW0154 panel
-// only reloads its flicker LUT (clean invert-several-times update) on a transition
-// INTO epd_quality, so we bounce fast->quality to force a real flicker each call.
-static void flickerNow(void) {
-    M5.Display.setEpdMode(m5gfx::epd_mode_t::epd_fast);
-    M5.Display.display(0, 0, 1, 1);
-    M5.Display.setEpdMode(m5gfx::epd_mode_t::epd_quality);
-    M5.Display.display(0, 0, tftWidth, tftHeight);
-}
-
 static bool g_glyphInvert = false; // toggled by power double-click
 
 static void drawFullGlyph(bool flip) {
-    // First entry: deep-clean the panel with several REAL flickers (each a mode
-    // change) to clear physical image retention in the pillar columns. Subsequent
-    // redraws use a single flicker so it doesn't strobe constantly.
-    static bool deepCleaned = false;
-    if (!deepCleaned) {
-        deepCleaned = true;
-        for (int i = 0; i < 6; i++) {
-            M5.Display.fillScreen((i & 1) ? bruceConfig.bgColor : bruceConfig.priColor);
-            flickerNow();
-        }
-    }
-    // Default: white House on black. Inverted: black House on white. The invert
-    // itself is a full-flicker refresh, so it doubles as a manual de-ghost.
+    // No full-screen flicker. Write the target image several times in fast
+    // (differential) mode — black to the black parts, white to the white parts —
+    // so the pixels settle in place without the light/dark flash.
     uint16_t bg = g_glyphInvert ? bruceConfig.bgColor : bruceConfig.priColor;
     uint16_t fg = g_glyphInvert ? bruceConfig.priColor : bruceConfig.bgColor;
-    tft.fillScreen(bg);
-    drawHouseGlyph(tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), fg, bg, flip);
-    flickerNow();
+    M5.Display.setEpdMode(m5gfx::epd_mode_t::epd_fast);
+    for (int i = 0; i < 3; i++) {
+        tft.fillScreen(bg);
+        drawHouseGlyph(tftWidth / 2, tftHeight / 2, glyphSize(), glyphStroke(), fg, bg, flip);
+        M5.Display.display(0, 0, tftWidth, tftHeight);
+    }
 }
 
 // Device hangs port-up while plugged in -> draw the glyph inverted so it reads
