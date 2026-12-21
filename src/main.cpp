@@ -283,7 +283,7 @@ void boot_screen() {
     tft.drawPixel(0, 0, bruceConfig.bgColor);
 #endif
     tft.drawCentreString("Bruce", tftWidth / 2, 10, 1);
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     tft.drawCentreString(BRUCE_VERSION, tftWidth / 2, 25, 1);
     tft.setTextSize(FM);
     tft.drawCentreString(

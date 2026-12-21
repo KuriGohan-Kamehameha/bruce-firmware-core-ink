@@ -585,7 +585,7 @@ static void _activeLoop() {
             }
 
             tft.fillRect(0, tftHeight - 62, tftWidth, 62, bruceConfig.bgColor);
-            tft.setTextSize(FP);
+            tft.setTextSize(BRUCE_FP);
 
             // Troll timing info
             if (trollN > 0) {

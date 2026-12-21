@@ -267,7 +267,7 @@ void drawPowerOffFrame() {
     logoBottom = 60;
 #endif
 
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     tft.drawCentreString("Device is powered off", tftWidth / 2, logoBottom + 14, 1);
     tft.drawCentreString("Press power to wake", tftWidth / 2, logoBottom + 26, 1);
 
@@ -290,7 +290,7 @@ void displayRedStripe(String text, uint16_t fgcolor, uint16_t bgcolor) {
     int size;
     if (fgcolor == bgcolor && fgcolor == TFT_WHITE) fgcolor = TFT_BLACK;
     if (text.length() * LW * FM < (tftWidth - 2 * FM * LW)) size = FM;
-    else size = FP;
+    else size = BRUCE_FP;
 #if !defined(HAS_EINK)
     displayBusKeepAlive();
 #endif
@@ -300,9 +300,9 @@ void displayRedStripe(String text, uint16_t fgcolor, uint16_t bgcolor) {
         tft.setTextSize(FM);
         tft.drawCentreString(text, tftWidth / 2, tftHeight / 2 - 8);
     } else {
-        tft.setTextSize(FP);
+        tft.setTextSize(BRUCE_FP);
         int text_size = text.length();
-        if (text_size < (tftWidth - 20) / (LW * FP))
+        if (text_size < (tftWidth - 20) / (LW * BRUCE_FP))
             tft.drawCentreString(text, tftWidth / 2, tftHeight / 2 - 8);
         else {
             tft.drawCentreString(text.substring(0, text_size / 2), tftWidth / 2, tftHeight / 2 - 9);
@@ -552,7 +552,7 @@ void padprintln(const String &s, int16_t padx) {
 
     String buff;
     size_t start = 0;
-    int _maxCharsInLine = (tftWidth - (padx + 1) * BORDER_PAD_X) / (FP * LW);
+    int _maxCharsInLine = (tftWidth - (padx + 1) * BORDER_PAD_X) / (BRUCE_FP * LW);
 
     // automatically split into multiple lines
     while (!(buff = s.substring(start, start + _maxCharsInLine)).isEmpty()) {
@@ -570,7 +570,7 @@ void padprintln(const char str[], int16_t padx) {
 
     String buff;
     size_t start = 0;
-    int _maxCharsInLine = (tftWidth - (padx + 1) * BORDER_PAD_X) / (FP * LW);
+    int _maxCharsInLine = (tftWidth - (padx + 1) * BORDER_PAD_X) / (BRUCE_FP * LW);
 
     // automatically split into multiple lines
     while (!(buff = String(str).substring(start, start + _maxCharsInLine)).isEmpty()) {
@@ -863,7 +863,7 @@ Opt_Coord drawOptions(
 #if defined(HAS_EINK)
     // Always repaint menu container on e-ink to avoid stale pixels during partial updates.
     firstRender = true;
-    const int menuTextSize = FP;
+    const int menuTextSize = BRUCE_FP;
 #else
     const int menuTextSize = FM;
 #endif
@@ -940,19 +940,19 @@ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
     drawStatusBar();
     int menuSize = options.size();
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
 #if !defined(HAS_EINK)
     displayBusKeepAlive();
 #endif
     tft.setTextWrap(false);
-    tft.fillRect(6, 30, tftWidth - 12, 8 * FP, bruceConfig.bgColor);
-    const int titleChars = (tftWidth - 24) / (LW * FP);
+    tft.fillRect(6, 30, tftWidth - 12, 8 * BRUCE_FP, bruceConfig.bgColor);
+    const int titleChars = (tftWidth - 24) / (LW * BRUCE_FP);
     tft.drawString(clipMenuLabel(title, titleChars), 12, 30);
 
     // middle of the drawing area
     int middle = 25 /*status*/ + (tftHeight - 30 /*status + bottom margin*/) / 2;
 #if defined(HAS_EINK)
-    const int itemTextSize = FP;
+    const int itemTextSize = BRUCE_FP;
     const int selectedTextSize = FM;
 #else
     const int itemTextSize = FM;
@@ -1137,7 +1137,7 @@ void printTitle(String title) {
 
     // Scale down title font if it doesn't fit the screen width
     int titleSize = FM;
-    while (titleSize > FP && (int)(title.length() * titleSize * LW) > tftWidth - 2 * BORDER_PAD_X) {
+    while (titleSize > BRUCE_FP && (int)(title.length() * titleSize * LW) > tftWidth - 2 * BORDER_PAD_X) {
         titleSize--;
     }
 
@@ -1145,13 +1145,13 @@ void printTitle(String title) {
     tft.setCursor((tftWidth - (title.length() * titleSize * LW)) / 2, BORDER_PAD_Y);
     tft.println(title);
 
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
 }
 
 void printSubtitle(String subtitle, bool withLine) {
-    int16_t cursorX = (tftWidth - (subtitle.length() * FP * LW)) / 2;
+    int16_t cursorX = (tftWidth - (subtitle.length() * BRUCE_FP * LW)) / 2;
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
 
     tft.setCursor(cursorX, BORDER_PAD_Y + FM * LH);
     tft.println(subtitle);
@@ -1166,14 +1166,14 @@ void printSubtitle(String subtitle, bool withLine) {
 }
 
 void printFootnote(String text) {
-    tft.setTextSize(FP);
-    tft.drawRightString(text, tftWidth - BORDER_PAD_X, tftHeight - BORDER_PAD_X - FP * LH, SMOOTH_FONT);
+    tft.setTextSize(BRUCE_FP);
+    tft.drawRightString(text, tftWidth - BORDER_PAD_X, tftHeight - BORDER_PAD_X - BRUCE_FP * LH, SMOOTH_FONT);
 }
 
 void printCenterFootnote(String text) {
-    tft.fillRect(10, tftHeight - BORDER_PAD_X - FP * LH, tftWidth - 20, FP * LH, bruceConfig.bgColor);
-    tft.setTextSize(FP);
-    tft.drawCentreString(text, tftWidth / 2, tftHeight - BORDER_PAD_X - FP * LH, SMOOTH_FONT);
+    tft.fillRect(10, tftHeight - BORDER_PAD_X - BRUCE_FP * LH, tftWidth - 20, BRUCE_FP * LH, bruceConfig.bgColor);
+    tft.setTextSize(BRUCE_FP);
+    tft.drawCentreString(text, tftWidth / 2, tftHeight - BORDER_PAD_X - BRUCE_FP * LH, SMOOTH_FONT);
 }
 
 void drawBatteryStatus(uint8_t bat) {
@@ -1186,7 +1186,7 @@ void drawBatteryStatus(uint8_t bat) {
     if (bat < 16) barcolor = color = TFT_RED;
 
     tft.drawRoundRect(tftWidth - 42, 7, 34, 17, 2, color);
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.fillRect(tftWidth - 85, 7, 42, 18, bruceConfig.bgColor);
     tft.fillRoundRect(tftWidth - 40, 9, 30, 13, 2, bruceConfig.bgColor);

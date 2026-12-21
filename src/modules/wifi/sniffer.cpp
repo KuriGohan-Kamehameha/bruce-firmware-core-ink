@@ -1045,7 +1045,7 @@ void sniffer_setup() {
     SnifferMode startMode = sniffer_full_mode_available() ? SnifferMode::Full : SnifferMode::HandshakesOnly;
     sniffer_set_mode(startMode);
 
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
     tft.setCursor(10, BORDER_PAD_Y + FM * LH);
     tft.println("Sniffing Started");
@@ -1239,7 +1239,7 @@ void sniffer_setup() {
             displayBusKeepAlive();
             drawMainBorderWithTitle("pcap sniffer", clearScreen); // Clear Screen and redraw border
             clearScreen = false;
-            tft.setTextSize(FP);
+            tft.setTextSize(BRUCE_FP);
             tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
             String activeFile = "File: ";
             if (sniffer_get_mode() == SnifferMode::Full && rawCaptureEnabled()) {

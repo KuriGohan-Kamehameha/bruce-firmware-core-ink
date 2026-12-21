@@ -23,7 +23,7 @@ void listenTcpPort() {
 
     WiFiClient tcpClient;
     drawMainBorderWithTitle("LISTEN TCP");
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
 
     WiFiServer server(portNumberInt);
@@ -54,7 +54,7 @@ void listenTcpPort() {
                     }
                     inputMode = false;
                     drawMainBorderWithTitle("LISTEN TCP");
-                    tft.setTextSize(FP);
+                    tft.setTextSize(BRUCE_FP);
                     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
                     tft.setCursor(10, BORDER_PAD_Y + FM * LH);
                     if (keyString.length() > 0) {
@@ -98,7 +98,7 @@ void clientTCP() {
 
     WiFiClient client;
     drawMainBorderWithTitle("TCP CLIENT");
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
 
     tft.setCursor(10, BORDER_PAD_Y + FM * LH);
@@ -120,7 +120,7 @@ void clientTCP() {
             String keyString = keyboard("", 16, "send input data");
             inputMode = false;
             drawMainBorderWithTitle("TCP CLIENT");
-            tft.setTextSize(FP);
+            tft.setTextSize(BRUCE_FP);
             tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
             tft.setCursor(10, BORDER_PAD_Y + FM * LH);
             if (keyString.length() > 0) {

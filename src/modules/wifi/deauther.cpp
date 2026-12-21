@@ -200,7 +200,7 @@ void stationDeauth(Host host) {
     buildOptimizedDeauthFrame(disassoc_sta_to_ap, gatewayMAC, targetMAC, gatewayMAC, 0x07, true);
 
     drawMainBorderWithTitle("Station Deauth");
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     padprintln("Trying to deauth one target.");
     padprintln("Tgt:" + host.mac);
     padprintln("Tgt: " + ipToString(victimIP));

@@ -110,7 +110,7 @@ void drawSoundVolumeAdjustScreen(int volume, int step) {
     tft.setTextSize(FM);
     tft.drawCentreString(String(volume) + "%", tftWidth / 2, barY + barHeight + 8, 1);
 
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     tft.drawCentreString("Up/Next +  Down/Prev -", tftWidth / 2, barY + barHeight + 24, 1);
     tft.drawCentreString("OK: Save   ESC: Cancel", tftWidth / 2, barY + barHeight + 34, 1);
 

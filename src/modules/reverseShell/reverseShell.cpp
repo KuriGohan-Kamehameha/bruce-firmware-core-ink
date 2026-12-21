@@ -23,7 +23,7 @@ void ReverseShell() {
     tft.setTextColor(TFT_RED, bruceConfig.bgColor);
     tft.drawCentreString("Reverse Shell", tftWidth / 2, 10, 1);
     tft.setTextColor(TFT_WHITE, bruceConfig.bgColor);
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     tft.setCursor(15, 33);
     tft.println("Developed by Fourier (github.com/9dl)");
     tft.println("Starting reverse shell server...");

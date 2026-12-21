@@ -724,7 +724,7 @@ RestartRec:
     if (!headless) {
         drawMainBorder();
         tft.setCursor(10, 28);
-        tft.setTextSize(FP);
+        tft.setTextSize(BRUCE_FP);
         tft.println("Waiting for a " + String(frequency) + " MHz " + "signal.");
     }
 

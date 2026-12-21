@@ -355,7 +355,7 @@ static void editModeConfig(NrfJamMode mode) {
 
         if (redraw) {
             drawMainBorderWithTitle(MODE_INFO[(uint8_t)mode].shortName);
-            tft.setTextSize(FP);
+            tft.setTextSize(BRUCE_FP);
             tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
 
             int y = BORDER_PAD_Y + FM * LH + 4;
@@ -453,7 +453,7 @@ static void drawJammerStatus(NrfJamMode mode, int currentCh, uint8_t nrfOnline, 
     int lineH = max(14, tftHeight / 10);
     char buf[48];
 
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
 
     // Line 1: Mode name + Strategy badge
     tft.fillRect(7, y, tftWidth - 14, lineH, bruceConfig.bgColor);
@@ -534,8 +534,8 @@ static void drawJammerStatus(NrfJamMode mode, int currentCh, uint8_t nrfOnline, 
     tft.drawCentreString(buf, tftWidth / 2, y + 2, 1);
 
     // Footer
-    int footerY = tftHeight - BORDER_PAD_X - FP * LH - 2;
-    tft.fillRect(7, footerY, tftWidth - 14, FP * LH, bruceConfig.bgColor);
+    int footerY = tftHeight - BORDER_PAD_X - BRUCE_FP * LH - 2;
+    tft.fillRect(7, footerY, tftWidth - 14, BRUCE_FP * LH, bruceConfig.bgColor);
     tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
     tft.drawCentreString("[ESC]Stop [<>]Mode [OK]Cfg", tftWidth / 2, footerY, 1);
 }
@@ -860,7 +860,7 @@ void nrf_channel_jammer() {
             int lineH = max(14, tftHeight / 10);
             int freq = 2400 + channel;
 
-            tft.setTextSize(FP);
+            tft.setTextSize(BRUCE_FP);
 
             // Status
             tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
@@ -881,8 +881,8 @@ void nrf_channel_jammer() {
             tft.drawCentreString(paused ? "PAUSED" : "JAMMING", tftWidth / 2, contentY, 1);
 
             // Footer
-            int footerY = tftHeight - BORDER_PAD_X - FP * LH - 2;
-            tft.fillRect(7, footerY, tftWidth - 14, FP * LH, bruceConfig.bgColor);
+            int footerY = tftHeight - BORDER_PAD_X - BRUCE_FP * LH - 2;
+            tft.fillRect(7, footerY, tftWidth - 14, BRUCE_FP * LH, bruceConfig.bgColor);
             tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
             tft.drawCentreString("[ESC]Exit [<>]CH [OK]Pause", tftWidth / 2, footerY, 1);
 
@@ -957,7 +957,7 @@ void nrf_channel_hopper() {
 
         if (redraw) {
             drawMainBorderWithTitle("HOPPER CONFIG");
-            tft.setTextSize(FP);
+            tft.setTextSize(BRUCE_FP);
             tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
 
             int y = BORDER_PAD_Y + FM * LH + 4;
@@ -1038,7 +1038,7 @@ void nrf_channel_hopper() {
                     if (hopRedraw) {
                         int contentY = BORDER_PAD_Y + FM * LH + 4;
                         int lineHop = max(14, tftHeight / 10);
-                        tft.setTextSize(FP);
+                        tft.setTextSize(BRUCE_FP);
 
                         tft.fillRect(7, contentY, tftWidth - 14, lineHop, bruceConfig.bgColor);
                         tft.setTextColor(TFT_GREEN, bruceConfig.bgColor);
@@ -1060,8 +1060,8 @@ void nrf_channel_hopper() {
                         snprintf(hBuf, sizeof(hBuf), "CH: %d  (%d MHz)", ch, freq);
                         tft.drawCentreString(hBuf, tftWidth / 2, contentY, 1);
 
-                        int footerY = tftHeight - BORDER_PAD_X - FP * LH - 2;
-                        tft.fillRect(7, footerY, tftWidth - 14, FP * LH, bruceConfig.bgColor);
+                        int footerY = tftHeight - BORDER_PAD_X - BRUCE_FP * LH - 2;
+                        tft.fillRect(7, footerY, tftWidth - 14, BRUCE_FP * LH, bruceConfig.bgColor);
                         tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
                         tft.drawCentreString("[ESC] Stop", tftWidth / 2, footerY, 1);
 

@@ -136,7 +136,7 @@ void RFID125::display_banner() {
     cls();
     tft.setTextSize(FM);
     padprintln("RFID 125kHz");
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
 
     switch (_current_state) {
         case READ_MODE:
@@ -169,7 +169,7 @@ void RFID125::display_banner() {
             break;
     }
 
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     padprintln("");
     padprintln("Press [OK] to change mode.");
     padprintln("");

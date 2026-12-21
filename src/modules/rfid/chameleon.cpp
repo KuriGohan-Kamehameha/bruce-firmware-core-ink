@@ -210,7 +210,7 @@ void Chameleon::displayBanner() {
         case HF_LOAD_MODE: printSubtitle("HF LOAD MODE"); break;
     }
 
-    tft.setTextSize(FP);
+    tft.setTextSize(BRUCE_FP);
     padprintln("");
     padprintln("Press [OK] to change mode.");
     padprintln("");
