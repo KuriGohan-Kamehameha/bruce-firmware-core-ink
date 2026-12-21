@@ -1,4 +1,8 @@
 #include "util_commands.h"
+#ifdef BRUCE_NOMODEM_COMPANION
+#include "core/display.h"
+#include "nomodem_boot.h"
+#endif
 #include "core/main_menu.h"
 #include "core/sd_functions.h"
 #include "core/utils.h" // to return optionsJSON
@@ -416,7 +420,24 @@ uint32_t loaderCallback(cmd *c) {
     return false;
 }
 
+#ifdef BRUCE_NOMODEM_COMPANION
+static uint32_t nomodemLaunchCallback(cmd *)
+{
+    const esp_err_t status = bootNoModem();
+    if (status != ESP_OK) {
+        serialDevice->println("NoModem unavailable: " + String(esp_err_to_name(status)));
+        displayError("NoModem companion unavailable", true);
+        return false;
+    }
+    esp_restart();
+    return true;
+}
+#endif
+
 void createUtilCommands(SimpleCLI *cli) {
+#ifdef BRUCE_NOMODEM_COMPANION
+    cli->addCommand("nomodem_launch", nomodemLaunchCallback);
+#endif
     cli->addCommand("uptime", uptimeCallback);
     cli->addCommand("date", dateCallback);
     cli->addCommand("i2c", i2cCallback);
